@@ -18,12 +18,15 @@ With this module:
   a vendor window listing, for free, the counterpart of every item in the player's bags that is locked to
   the other faction (from `player_factionchange_items`). "Buying" a counterpart swaps it for the original,
   and the new item takes the old one's bag slot. Selling to this NPC is disabled.
-  - Only items still within their loot trade window qualify: 2 hours of played time after looting, and
-    never enchanted or socketed (both end the window). This keeps the NPC to fresh raid loot.
-  - The exchanged item stays tradeable to the same players for the rest of the original window, so
-    swapping does not stop the loot from being passed on. Nobody can swap an item back, since the
-    counterpart belongs to their own faction.
-  - The trade window requires `Item.SetItemTradeable = 1` in `worldserver.conf` (the default).
+  - Items qualify at any time after looting, whether soulbound (raid gear), bind-on-equip (gear) or
+    unbound (recipes). The new item binds like the original: a soulbound item gives a soulbound
+    counterpart, an unbound one stays unbound.
+  - Stackable items, quest items, and items with an enchant or gem never qualify, since the new item
+    would lose them.
+  - An item still in its loot trade window (2 hours of played time after looting) keeps that window
+    after the exchange, so it can still be passed on to the same players. This requires
+    `Item.SetItemTradeable = 1` in `worldserver.conf` (the default).
+  - Nobody can swap an item back, since the counterpart belongs to their own faction.
   - Texts are localized: chat and error strings in `module_string(_locale)`, the gossip text in
     `npc_text(_locale)` (the client requests it by ID), and the name in `creature_template_locale`.
 

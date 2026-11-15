@@ -106,14 +106,25 @@ namespace
             (proto->HasFlag2(ITEM_FLAG2_FACTION_ALLIANCE) && team != TEAM_ALLIANCE);
     }
 
-    // Returns the counterpart entry the player can use in place of an item locked to the other faction, or 0.
-    // Only items still in their loot trade window qualify; enchanting or socketing an item also ends that window.
+    // The exchange creates a fresh item, so these would be lost
+    bool HasEnchantments(Item const* item)
+    {
+        for (uint8 slot = PERM_ENCHANTMENT_SLOT; slot < MAX_INSPECTED_ENCHANTMENT_SLOT; ++slot)
+            if (item->GetEnchantmentId(EnchantmentSlot(slot)))
+                return true;
+
+        return false;
+    }
+
+    // Returns the counterpart entry the player can use in place of an item locked to the other faction, or 0
     uint32 GetUsableCounterpart(Player const* player, Item const* item)
     {
-        if (!item->IsBOPTradable())
+        ItemTemplate const* proto = item->GetTemplate();
+
+        // The exchange swaps a single item, so a stack would shrink to one; quest items could break quest progress
+        if (proto->GetMaxStackSize() != 1 || proto->Class == ITEM_CLASS_QUEST || HasEnchantments(item))
             return 0;
 
-        ItemTemplate const* proto = item->GetTemplate();
         TeamId team = player->GetTeamId(true);
         if (!IsLockedToOtherFaction(proto, team))
             return 0;
@@ -263,7 +274,7 @@ namespace
         }
 
         uint32 lootedPlayedTime = item->GetUInt32Value(ITEM_FIELD_CREATE_PLAYED_TIME);
-        AllowedLooterSet looters = GetAllowedLooters(item);
+        AllowedLooterSet looters = item->IsBOPTradable() ? GetAllowedLooters(item) : AllowedLooterSet();
 
         uint8 bag = item->GetBagSlot();
         uint8 slot = item->GetSlot();
@@ -278,7 +289,8 @@ namespace
             return;
         }
 
-        // Passing the looters keeps the item tradeable to them; the core starts a fresh window, so restore the original one
+        // Passing the looters keeps the item tradeable to them; the core starts a fresh window, so restore the original one.
+        // Without looters a bind-on-pickup counterpart comes out soulbound, like the original.
         Item* newItem = player->StoreNewItem(dest, newEntry, true, Item::GenerateItemRandomPropertyId(newEntry), looters);
         if (!newItem)
             return;
